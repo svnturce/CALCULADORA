@@ -15,7 +15,7 @@ header.up{background:#5fe0a0}header.down{background:#ff9a9a}header.old{backgroun
 h1{font:600 16px Inter,system-ui,sans-serif;margin:0}
 #clock,#say,.p b{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
 #clock{font-size:24px}
-#say{font-size:clamp(44px,14vw,72px);line-height:1.05;margin:10px 0 6px}
+#say{font-size:clamp(36px,11.5vw,64px);line-height:1.05;margin:10px 0 6px}
 #why{margin:0;min-height:3em}
 .p{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.p b{display:block;font-size:26px;line-height:1.1}
 main{padding:16px max(16px,calc(50vw - 260px)) 40px}
@@ -31,31 +31,43 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{padding:0;margin-bottom:6px;f
 button{width:100%;min-height:50px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font:600 16px Inter,system-ui,sans-serif}
 summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 p.n{color:var(--sub);font-size:15px;margin:12px 0}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.dots i{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;font:600 13px Inter,system-ui,sans-serif;background:#ff9a9a;color:#000}.dots i.u{background:#5fe0a0}h2{font-size:17px;margin:22px 0 4px}#wipe{background:transparent;color:var(--ink);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}th{font-size:13px;vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+#amt{font:700 30px/1.1 "Space Grotesk",system-ui,sans-serif;margin:0 0 6px}#amt:empty{display:none}#mode{margin:10px 0 0;padding:8px 10px;background:#000;color:#fff;border-radius:6px;font-weight:600;font-size:15px}
 .live{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
 #use{margin:-4px 0 14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
 </style></head><body>
 <header id="box"><div class="top"><h1>BTC 5m en vivo</h1><span id="clock">–</span></div>
-<div id="say" role="status">CONECTANDO</div><p id="why"></p>
+<div id="say" role="status">CONECTANDO</div><p id="amt"></p><p id="why"></p>
 <div class="p"><div>Prob. Up<b id="pu">–</b></div><div>Prob. Down<b id="pd">–</b></div></div>
-<p class="live"><span id="px">BTC –</span><span id="df"></span></p></header>
+<div class="p"><div>Si ganas<b id="gw">–</b></div><div>Si pierdes<b id="gl">–</b></div></div>
+<p class="live"><span id="px">BTC –</span><span id="df"></span></p><p class="live" id="mv"></p><p id="mode"></p></header>
 <main>
 <label class="f">Precio a superar ($)<input id="target" inputmode="decimal" autocomplete="off" placeholder="48980,31"></label>
 <button id="use" type="button" hidden></button>
 <div class="two"><label class="f">Compra Up<input id="up" inputmode="decimal" autocomplete="off" placeholder="0,50"></label>
 <label class="f">Compra Down<input id="down" inputmode="decimal" autocomplete="off" placeholder="0,51"></label></div>
+<label class="f">Cuánto quieres apostar (USDT, opcional)<input id="mon" inputmode="decimal" autocomplete="off" placeholder="Automático, mínimo 1"></label>
 <button id="same" type="button">Los precios siguen iguales</button>
 <p class="n">Copia el precio a superar una vez por ronda. Después basta el precio de compra del lado que va por delante: el rojo más bajo de su libro.</p>
+<h2>Análisis de las últimas 200 rondas</h2><p class="n" id="st">Analizando…</p>
+<h2>Ganancia según el momento</h2><p class="n" id="tt">Pon el precio a superar para calcularla.</p>
+<table id="tb" hidden><thead><tr><th>Quedan</th><th>Prob.</th><th>Paga máx.</th><th>Ganas con 1 USDT</th></tr></thead><tbody></tbody></table>
+<h2>Últimas rondas</h2><div class="dots" id="dots"></div>
+<p class="n" id="cnt">Cargando…</p>
+<h2>Prueba en papel</h2><p class="n" id="log"></p>
 <details><summary>Ajustes</summary>
 <div class="two"><label class="f">Comisión (%)<input id="fee" inputmode="decimal" value="2"></label>
 <label class="f">Margen (centavos)<input id="gap" inputmode="decimal" value="5"></label>
+<label class="f">Tu saldo (USDT)<input id="bal" inputmode="decimal" value="24"></label>
 <label class="f">Ajuste del precio ($)<input id="off" value="0"></label>
 <label class="f">Ajuste del reloj (s)<input id="adj" value="0"></label></div>
 <p class="n" id="vt"></p>
-<p class="n">El 2 % de comisión es un supuesto. Ajuste del precio: si Binance muestra 3 $ menos que esta página, escribe -3.</p></details>
-<p class="n">Usa el precio público BTC/USDT Spot, que puede diferir del de Alza/baja. Es una estimación, no una señal, y no está probada con rondas reales. Puedes perder todo lo que pongas.</p>
+<p class="n">El 2 % de comisión es un supuesto. Ajuste del precio: si Binance muestra 3 $ menos que esta página, escribe -3.</p><button id="wipe" type="button">Borrar prueba en papel</button></details>
+<p class="n">Usa el precio público BTC/USDT Spot, que puede diferir del de Alza/baja. Es una estimación, no una señal, y no está probada con los precios de Alza/baja. Puedes perder todo lo que pongas.</p>
 </main>
 <script>{
-const $=i=>document.getElementById(i),KEEP=['fee','gap','off','adj'];
+const $=i=>document.getElementById(i),KEEP=['fee','gap','off','adj','bal'];
 const URLS=['wss://data-stream.binance.vision/ws/btcusdt@bookTicker','wss://stream.binance.com:9443/ws/btcusdt@bookTicker'];
 const num=i=>{let s=$(i).value.trim().replace(/[\s$%]/g,'').replace(/−/g,'-');
  if(i==='target'){const m=s.match(/^([\d.,]*?)(?:[.,](\d{1,2}))?$/);if(!m)return NaN;s=m[1].replace(/[.,]/g,'')+(m[2]?'.'+m[2]:'')}
@@ -63,7 +75,7 @@ const num=i=>{let s=$(i).value.trim().replace(/[\s$%]/g,'').replace(/−/g,'-');
 const price=i=>{const v=num(i);return v>=1?v/100:v};
 const cdf=z=>{const t=1/(1+.2316419*Math.abs(z)),q=Math.exp(-z*z/2)*.3989423*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q};
 const now=()=>Date.now()+(num('adj')||0)*1000,rnd=()=>Math.floor(now()/3e5);
-const at={},round={};let mid=0,last=0,wsLast=0,url=0,ws,opened=0,hist=[],cur=rnd(),start=null;
+const at={},round={};let mid=0,last=0,wsLast=0,url=0,ws,opened=0,hist=[],cur=rnd(),start=null,pend,good='';
 const c=x=>x.toFixed(2).replace('.',','),usd=x=>x.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true});
 function connect(){
  opened=Date.now();const w=ws=new WebSocket(URLS[url++%URLS.length]);
@@ -83,11 +95,42 @@ function sigma(){ // dolares por raiz de segundo, ultimos 5 min
  const f=x=>mid*x/5617.6;
  return t<60?{s:f(.5),t:'Movimiento: normal (midiendo, falta menos de un minuto).'}:{s:Math.max(Math.sqrt(v/t),f(.3)),t:'Movimiento medido: unos '+Math.round(Math.sqrt(v/t*60))+' $ por minuto.'};
 }
-function show(k,t,w){$('box').className=k;if($('say').textContent!==t)$('say').textContent=t;$('why').textContent=w}
+let st=null;
+async function study(){ // repite el calculo en las ultimas 200 rondas cerradas, con 4, 3, 2 y 1 min restantes
+ try{const get=async q=>(await fetch(API+'klines?symbol=BTCUSDT&interval=1m&limit='+q,{signal:AbortSignal.timeout(8000)})).json();
+ const b=await get(1000),a=await get('60&endTime='+(b[0][0]-1)),D=new Map([...a,...b].map(x=>[x[0]/6e4,[+x[1],+x[4]]]));
+ const endR=Math.floor(Date.now()/3e5)*5,o=[];
+ for(let R=endR-5,k=0;k<200;R-=5,k++){
+  if(!D.has(R)||!D.has(R+4)||!D.has(R-28))continue;const t=D.get(R)[0],z=D.get(R+4)[1];if(z===t)continue;
+  for(let m=1;m<5;m++){const q=R+m-1;let v=0,n=0;for(let i=q-28;i<=q;i++){const x=D.get(i),y=D.get(i-1);if(x&&y){v+=(x[1]-y[1])**2;n++}}
+   const d=D.get(q)[1]-t;if(!d||!n)continue;const sd=Math.max(Math.sqrt(v/n/60),t*.3/5617.6);
+   o.push({l:5-m,p:cdf(Math.abs(d)/(sd*Math.sqrt((5-m)*60))),w:(d>0)===(z>t)?1:0})}}
+ if(o.length>300)st=o}catch{}}
+const near=s=>{const l=Math.min(4,Math.max(1,Math.round(s/60))),q=st.filter(x=>x.l===l),w=q.reduce((a,x)=>a+x.w,0),e=q.reduce((a,x)=>a+x.p,0),v=q.reduce((a,x)=>a+x.p*(1-x.p),0);return{l,n:q.length,w,e,z:(w-e)/Math.sqrt(v||1)}};
+const adjust=p=>{if(!st)return p;const q=st.filter(x=>Math.abs(x.p-p)<=.075),k=q.reduce((a,x)=>a+x.w,0);return Math.max(.5,Math.min(p,(k+100*p)/(q.length+100)))};
+let bars=[],asked=0,recs=[];
+try{recs=JSON.parse(localStorage.getItem('btc5mrecs')||'[]')}catch{}
+const keep=()=>{try{localStorage.setItem('btc5mrecs',JSON.stringify(recs.slice(-1000)))}catch{}};
+async function rounds(){ // rondas cerradas y resultado de cada recomendacion
+ if(Date.now()-asked<1e4||(bars.length&&bars[bars.length-1][0]===Math.floor(Date.now()/3e5)-1))return;asked=Date.now();
+ try{const k=await (await fetch(API+'klines?symbol=BTCUSDT&interval=5m&limit=1000',{signal:AbortSignal.timeout(8000)})).json();
+ bars=k.filter(x=>x[6]<Date.now()-1500).map(x=>[x[0]/3e5,+x[1],+x[4]]);
+ const m=new Map(bars.map(b=>[b[0],b[2]]));recs.forEach(x=>{if(x.w==null&&m.has(x.r)){const e=m.get(x.r)+x.off-x.tg;x.w=e===0?.5:(e>0)===x.up?1:0}});keep();panel();study()}catch{}}
+function panel(){
+ const h=bars.slice(-100),u=h.filter(b=>b[2]>b[1]).length,d=h.filter(b=>b[2]<b[1]).length;
+ if(h.length){$('dots').innerHTML=h.slice(-20).map(b=>b[2]>b[1]?'<i class="u">U</i>':b[2]<b[1]?'<i>D</i>':'<i style="background:#ccc">=</i>').join('');
+ $('cnt').textContent=`Últimas ${h.length}: ${u} Up y ${d} Down, según Spot. No cambia la recomendación: en un año de rondas, seguir la racha acertó menos del 50 %. El impulso del último minuto tampoco mejoró el acierto.`}
+ const q=recs.filter(x=>x.w!=null),w=q.reduce((a,x)=>a+x.w,0),e=q.reduce((a,x)=>a+x.p,0),g=q.reduce((a,x)=>a+x.w/(x.ask*(1+x.fee/100))-1,0);
+ $('log').textContent=q.length?`${q.length} recomendaciones: ${c(w).replace(',00','')} aciertos (esperados ${e.toFixed(1).replace('.',',')}). Con 1 USDT en cada una: ${g<0?'':'+'}${c(g)} USDT. ${q.length<50?'Con menos de 50 no significa nada todavía.':''}`:'Aún no hay resultados. Se anota sola la primera recomendación de cada ronda; deja la página abierta o vuelve antes de 3 días.';
+}
+function test(){const q=recs.filter(x=>x.w!=null);return{n:q.length,g:q.reduce((a,x)=>a+x.w/(x.ask*(1+x.fee/100))-1,0)}}
+function show(k,t,w,a=''){$('amt').textContent=a;$('box').className=k;if($('say').textContent!==t)$('say').textContent=t;$('why').textContent=w}
 function draw(){
+ good='';const T=test(),bad=T.n>=50&&T.g<=0;
+ $('mode').textContent=T.n<50?`Aún sin comprobar si gana dinero con precios reales: ${T.n} de 50 anotadas.`:bad?`Prueba en pérdidas (${c(T.g)} USDT en ${T.n}). No la uses con dinero.`:`Prueba en positivo: +${c(T.g)} USDT en ${T.n}. Aún puede ser suerte.`;
  const n=Date.now(),s=Math.ceil((3e5-now()%3e5)/1000),fresh=last&&n-last<5000;
  $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
- $('pu').textContent=$('pd').textContent='–';$('df').textContent='';
+ ['pu','pd','gw','gl'].forEach(i=>$(i).textContent='–');$('df').textContent='';
  const btc=mid+(num('off')||0);
  if(rnd()!==cur){cur=rnd();start=fresh&&now()%3e5<2000?btc:null}
  if(n-Math.max(wsLast,opened)>1e4){try{ws.close()}catch{}connect()}
@@ -96,6 +139,7 @@ function draw(){
   $('px').textContent='BTC –';return show('old',last?'SIN PRECIO':'CONECTANDO','Esperando el precio de Binance. Si no llega, puede estar bloqueado en tu red o país.')}
  $('px').textContent='BTC '+usd(btc);
  if(!hist.length||n-hist[hist.length-1][0]>=5000){hist.push([n,mid]);hist=hist.filter(h=>n-h[0]<=3e5)}
+ const h1=hist.find(h=>n-h[0]<=62000),mv=h1?mid-h1[1]:0;$('mv').textContent='Último minuto: '+(Math.abs(mv)<1?'casi quieto':(mv>0?'sube ':'baja ')+Math.round(Math.abs(mv))+' $');
  const sg=sigma();$('vt').textContent=sg.t;
  const tg=num('target'),fee=num('fee'),gap=num('gap');
  if(round.target!==cur||!(tg>0))return show('','PON EL OBJETIVO','Copia el precio a superar de esta ronda.');
@@ -103,21 +147,40 @@ function draw(){
  if(Math.abs(d)>btc*.03)return show('','REVISA','El precio a superar está muy lejos del actual.');
  $('df').textContent=(d<0?'-':'+')+usd(Math.abs(d))+' $';
  const isUp=d>=0,side=isUp?'UP':'DOWN',key=isUp?'up':'down';
- const p=cdf(Math.abs(d)/(sg.s*Math.sqrt(s))),pct=x=>x>.99?'>99 %':x<.01?'<1 %':Math.round(x*100)+' %';
+ const pAt=x=>adjust(cdf(Math.abs(d)/(sg.s*Math.sqrt(x)))),p=pAt(s),lim=x=>Math.max(0,Math.floor((Math.min(x,.99)-gap/100)/(1+fee/100)*100+1e-9)/100),pct=x=>x>.99?'>99 %':x<.01?'<1 %':Math.round(x*100)+' %';
  $('pu').textContent=pct(isUp?p:1-p);$('pd').textContent=pct(isUp?1-p:p);
  if(!(fee>=0&&gap>=0))return show('','REVISA','Falta la comisión o el margen en Ajustes.');
- if(s<=10)return show('','NO ENTRAR','Quedan 10 s o menos: la orden puede no ejecutarse a tiempo.');
- const max=Math.max(0,Math.floor((Math.min(p,.99)-gap/100)/(1+fee/100)*100+1e-9)/100),ask=price(key);
+ if(st){const N=near(s);$('st').textContent=`Con ${N.l} min restantes, el que iba por delante ganó ${N.w} de ${N.n} veces (${Math.round(100*N.w/N.n)} %). La calculadora esperaba ${Math.round(N.e)}. ${N.z<-2?'Hoy falla más de lo normal: mejor no apostar.':'Se comporta como se esperaba.'}`}
+ const ms=[240,180,120,60,30].filter(x=>x<=s);$('tb').hidden=!ms.length;
+ $('tt').textContent=ms.length?`Si ${side} siguiera ${usd(Math.abs(d))} $ por delante. Esperar da más seguridad, pero se gana menos, y el precio puede darse la vuelta.`:'Queda muy poco tiempo en esta ronda.';
+ $('tb').tBodies[0].innerHTML=ms.map(x=>{const q=pAt(x),m=lim(q);return `<tr><td>${x>=60?x/60+' min':x+' s'}</td><td>${pct(q)}</td><td>${c(m)}</td><td>${m>0?'+'+c(1/(m*(1+fee/100))-1):'–'}</td></tr>`}).join('');
+ if(s<=10)return show('','NO APUESTES','Quedan 10 s o menos: la orden puede no ejecutarse a tiempo.');
+ const max=lim(p),ask=price(key);
+ if(!st)return show('old','ANALIZANDO','Revisando las últimas 200 rondas. Si no termina, recarga la página.');
+ const N=near(s);
  if(!(ask>0&&ask<1)||round[key]!==cur||n-at[key]>2e4)return show('old','PRECIO '+side,`Escribe cuánto cuesta ahora ${side}. Compensa hasta ${c(max)}.`);
- if(ask<=max+1e-9)return show(isUp?'up':'down',side,`Cuesta ${c(ask)} y compensa hasta ${c(max)}. Usa orden límite.`);
- show('','NO ENTRAR',`${side} cuesta ${c(ask)} y solo compensa hasta ${c(max)}.`);
+ const cost=ask*(1+fee/100),pp=Math.min(p,.99),bal=Math.max(0,num('bal')||0),kel=(pp-cost)/(1-cost);
+ if(cost>=1)return show('','NO APUESTES','La comisión se come la ganancia.');
+ const stake=Math.max(1,Math.floor(bal*Math.min(.05,kel/4)*100)/100),own=num('mon'),amt=own>=1?own:stake,win=amt/cost-amt,avg=pp*amt/cost-amt;
+ $('gw').textContent='+'+c(win);$('gl').textContent='-'+c(amt);
+ const av=` Con ${c(amt)} USDT, de media ${avg<0?'perderías':'ganarías'} ${c(Math.abs(avg))} por apuesta.`;
+ if(own<1)return show('','REVISA','La apuesta mínima de Binance es 1 USDT.');
+ if(N.z<-2)return show('','NO APUESTES','En las últimas 200 rondas el método falla más de lo normal.'+av);
+ if(ask<=max+1e-9){
+  if(pp-cost>.2)return show('old','REVISA','Parece demasiado barato: '+side+' a '+c(ask)+' con '+pct(p)+'. Comprueba el objetivo y el precio; el mercado quizá ya se movió.');
+  good=side;if(!pend)pend=setTimeout(()=>{pend=0;if(rnd()===cur&&good===side&&!recs.some(x=>x.r===cur)){recs.push({r:cur,up:isUp,tg,ask,p:pp,fee,off:num('off')||0,w:null});keep()}},1200);
+  if(bad)return show('','NO APUESTES','Las recomendaciones anteriores pierden dinero. Sigue anotando en papel.');
+  if(bal<20||kel/2*bal<1)return show('','NO APUESTES','El mínimo de 1 USDT es demasiado para tu saldo y esta ventaja.');
+  return show(isUp?'up':'down','APUESTA '+side,`Compra a ${c(max)} o menos con orden límite. Ahora cuesta ${c(ask)}.${av}${own>stake?' Es más de lo recomendado.':''}`,'Máximo '+c(stake)+' USDT')}
+ show('','NO APUESTES',`${side} cuesta ${c(ask)} y solo compensa hasta ${c(max)}.`+(avg<0?av:' La ventaja es demasiado pequeña para fiarse.'));
 }
 const mark=i=>{at[i]=Date.now();round[i]=rnd()};
-['target','up','down'].forEach(i=>$(i).addEventListener('input',()=>{mark(i);draw()}));
+['target','up','down'].forEach(i=>$(i).addEventListener('input',()=>{mark(i);draw()}));$('mon').addEventListener('input',draw);
 $('same').addEventListener('click',()=>{mark('up');mark('down');draw()});
 $('use').addEventListener('click',()=>{$('target').value=c(start);mark('target');draw()});
 document.querySelectorAll('.f input').forEach(e=>e.addEventListener('focus',()=>setTimeout(()=>e.setSelectionRange(0,99))));
 try{const o=JSON.parse(localStorage.getItem('btc5mlive')||'{}');KEEP.forEach(i=>{if(o[i]!=null)$(i).value=o[i]})}catch{}
 KEEP.forEach(i=>$(i).addEventListener('input',()=>{try{localStorage.setItem('btc5mlive',JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,$(k).value]))))}catch{}draw()}));
-connect();past();draw();setInterval(draw,250);setInterval(poll,1000);
+$('wipe').addEventListener('click',()=>{recs=[];keep();panel()});
+connect();past();panel();rounds();setInterval(rounds,3000);draw();setInterval(draw,250);setInterval(poll,1000);
 }</script></body></html>
