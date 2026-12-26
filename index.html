@@ -47,9 +47,10 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <button id="use" type="button" hidden></button>
 <div class="two"><label class="f">Precio de Up<input id="up" inputmode="decimal" autocomplete="off" placeholder="0,50"></label>
 <label class="f">Precio de Down<input id="down" inputmode="decimal" autocomplete="off" placeholder="0,51"></label></div>
+<p class="n" id="ps" style="margin-top:-4px"></p>
 <label class="f">Cuánto quieres apostar (USDT, opcional)<input id="mon" inputmode="decimal" autocomplete="off" placeholder="Automático, mínimo 1"></label>
 <button id="same" type="button">Los precios siguen iguales</button>
-<p class="n">El precio a superar se pone solo: comprueba que coincide con el de Binance y corrígelo si no. Tú solo escribes el precio de compra del lado que va por delante: el rojo más bajo de su libro.</p>
+<p class="n">El precio a superar se pone solo: comprueba que coincide con el de Binance y corrígelo si no. El precio de cada lado es el número rojo más bajo de su libro.</p>
 <h2>Apuestas imaginarias</h2>
 <p class="n">Apuesta sola en cada ronda por el lado que va por delante, cuando quedan:</p>
 <div class="pick"><label><input type="radio" name="lm" id="l4"><span>4 min</span></label><label><input type="radio" name="lm" id="l3"><span>3 min</span></label><label><input type="radio" name="lm" id="l2" checked><span>2 min</span></label><label><input type="radio" name="lm" id="l1"><span>1 min</span></label></div>
@@ -61,14 +62,16 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <h2>Últimas rondas</h2><div class="dots" id="dots"></div>
 <p class="n" id="cnt">Cargando…</p>
 <h2>Prueba con precios reales</h2><p class="n" id="log"></p>
-<details><summary>Ajustes</summary>
+<details id="aj"><summary>Ajustes</summary>
+<label class="f">Clave de Predict.fun (precios automáticos)<input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí tu clave"></label>
+<p class="n">Se guarda solo en este teléfono y solo se envía a Predict.fun para leer precios. No la subas a GitHub ni la compartas. Para quitarla, borra la casilla.</p>
 <div class="two"><label class="f">Comisión (%)<input id="fee" inputmode="decimal" value="2"></label>
 <label class="f">Margen (centavos)<input id="gap" inputmode="decimal" value="5"></label>
 <label class="f">Tu saldo (USDT)<input id="bal" inputmode="decimal" value="24"></label>
 <label class="f">Ajuste del precio ($)<input id="off" value="0"></label>
 <label class="f">Ajuste del reloj (s)<input id="adj" value="0"></label></div>
 <p class="n" id="vt"></p>
-<p class="n">El 2 % de comisión es un supuesto. Ajuste del precio: si Binance muestra 3 $ menos que esta página, escribe -3.</p><button id="wipe" type="button">Borrar prueba en papel</button></details>
+<p class="n">El 2 % es la comisión habitual publicada para estos mercados. Ajuste del precio: si Binance muestra 3 $ menos que esta página, escribe -3.</p><button id="wipe" type="button">Borrar prueba en papel</button></details>
 <p class="n">Usa el precio medio de BTC/USDT en Binance, la base del dato de Chainlink que decide el resultado. Es una estimación, no una señal, y no está probada con los precios de Alza/baja. Puedes perder todo lo que pongas.</p>
 </main>
 <script>{
@@ -99,6 +102,28 @@ async function begin(){ // precio al inicio de la ronda, si no se capto en direc
  if(start!==null)return;const w=cur;
  try{const k=await (await fetch(API+'klines?symbol=BTCUSDT&interval=1s&limit=1&startTime='+w*3e5,{signal:AbortSignal.timeout(4000)})).json();
  if(w===cur&&start===null&&k[0]&&k[0][0]===w*3e5)start=+k[0][1]+(num('off')||0)}catch{}}
+const PF='https://api.predict.fun/v1/';let key='',mk=null,pb=false,pw=0,okAt=0;
+try{key=localStorage.getItem('btc5mkey')||''}catch{}
+$('key').value=key;
+const say=t=>{$('ps').textContent=t};
+async function pf(path){const x=await fetch(PF+path,{headers:{'x-api-key':key},signal:AbortSignal.timeout(5000)});if(!x.ok)throw x.status;const j=await x.json();if(!j.data)throw 0;return j.data}
+async function quotes(){ // libro de la ronda en Predict.fun; se cotiza en Up y Down es su complemento
+ if(!key){say('Precios a mano. Para que se pongan solos, añade tu clave en Ajustes.');return}
+ if(pb||document.hidden||Date.now()<pw)return;pb=true;const w=cur,k0=key;
+ try{
+  if(!mk||mk.r!==w){const d=await pf('categories/btc-updown-5m-'+w*300),m=(d.markets||[])[0];if(!m)throw 404;mk={r:w,id:m.id};
+   if(m.feeRateBps>=0&&num('fee')!==m.feeRateBps/100){$('fee').value=String(m.feeRateBps/100).replace('.',',');$('fee').dispatchEvent(new Event('input'))}}
+  const b=await pf('markets/'+encodeURIComponent(mk.id)+'/orderbook');
+  if(w!==rnd()||k0!==key){pb=false;return}
+  const a=Math.min(...(b.asks||[]).map(x=>+x[0])),g=Math.max(...(b.bids||[]).map(x=>+x[0]));
+  const put=(i,v)=>{if(document.activeElement===$(i))return;if(v>0&&v<1){$(i).value=(Math.round(v*1000)/1000).toFixed(Math.round(v*1000)%10?3:2).replace('.',',');mark(i)}else{$(i).value='';round[i]=null}};
+  put('up',a);put('down',1-g);okAt=Date.now();say('Precios automáticos de Predict.fun. Comprueba que coinciden con los de Binance.');draw();
+ }catch(e){const t=Date.now();
+  if(e===401||e===403){pw=t+3e4;say('Predict.fun no acepta la clave. Revísala en Ajustes.')}
+  else if(e===429){pw=t+3e4;say('Demasiadas consultas: reintento en 30 s.')}
+  else if(e===404){pw=t+5e3;say('Predict.fun aún no muestra esta ronda. Escribe los precios a mano.')}
+  else{pw=t+3e3;if(t-okAt>8e3)say('No llegan los precios de Predict.fun. Escríbelos a mano mientras tanto.')}}
+ pb=false}
 function sigma(){ // dolares por raiz de segundo, ultimos 5 min
  let v=0,t=0;for(let i=1;i<hist.length;i++){const dt=(hist[i][0]-hist[i-1][0])/1000;if(dt<15){v+=(hist[i][1]-hist[i-1][1])**2;t+=dt}}
  const f=x=>mid*x/5617.6;
@@ -141,7 +166,7 @@ function panel(){
  if(h.length){$('dots').innerHTML=h.slice(-20).map(b=>b[2]>b[1]?'<i class="u">U</i>':b[2]<b[1]?'<i>D</i>':'<i style="background:#ccc">=</i>').join('');
  $('cnt').textContent=`Últimas ${h.length}: ${u} Up y ${d} Down, según Spot. No cambia la recomendación: en un año de rondas, seguir la racha acertó menos del 50 %. El impulso del último minuto tampoco mejoró el acierto.`}
  const q=recs.filter(x=>x.w!=null),w=q.reduce((a,x)=>a+x.w,0),e=q.reduce((a,x)=>a+x.p,0),g=q.reduce((a,x)=>a+x.w/(x.ask*(1+x.fee/100))-1,0);
- $('log').textContent=q.length?`${q.length} recomendaciones: ${c(w).replace(',00','')} aciertos (esperados ${e.toFixed(1).replace('.',',')}). Con 1 USDT en cada una: ${g<0?'':'+'}${c(g)} USDT. ${q.length<50?'Con menos de 50 no significa nada todavía.':''}`:'Aún no hay resultados. Se anota cuando escribes el precio y la calculadora dice APUESTA. Sirve para saber si ganarías dinero, no solo si acierta.';
+ $('log').textContent=q.length?`${q.length} recomendaciones: ${c(w).replace(',00','')} aciertos (esperados ${e.toFixed(1).replace('.',',')}). Con 1 USDT en cada una: ${g<0?'':'+'}${c(g)} USDT. ${q.length<50?'Con menos de 50 no significa nada todavía.':''}`:'Aún no hay resultados. Se anota cuando hay precio y la calculadora dice APUESTA. Sirve para saber si ganarías dinero, no solo si acierta.';
 }
 function test(){const q=recs.filter(x=>x.w!=null);return{n:q.length,g:q.reduce((a,x)=>a+x.w/(x.ask*(1+x.fee/100))-1,0)}}
 function show(k,t,w,a=''){$('amt').textContent=a;$('box').className=k;if($('say').textContent!==t)$('say').textContent=t;$('why').textContent=w}
@@ -201,7 +226,7 @@ function draw(){
 const mark=i=>{at[i]=Date.now();round[i]=rnd()};
 ['target','up','down'].forEach(i=>$(i).addEventListener('input',()=>{mark(i);draw()}));$('mon').addEventListener('input',draw);
 [1,2,3,4].forEach(l=>$('l'+l).addEventListener('change',()=>{imag();draw()}));
-const wake=()=>{if(document.hidden||Date.now()-last<3000)return;busy=false;asked=0;hist=[];try{ws.close()}catch{}connect();poll();past();begin();rounds();study()};
+const wake=()=>{if(document.hidden||Date.now()-last<3000)return;busy=false;pb=false;pw=0;asked=0;hist=[];try{ws.close()}catch{}connect();poll();past();begin();rounds();study()};
 document.addEventListener('visibilitychange',wake);addEventListener('pageshow',wake);addEventListener('online',wake);
 $('same').addEventListener('click',()=>{mark('up');mark('down');draw()});
 $('use').addEventListener('click',()=>{$('target').value=c(start);mark('target');draw()});
@@ -209,5 +234,7 @@ document.querySelectorAll('.f input').forEach(e=>e.addEventListener('focus',()=>
 try{const o=JSON.parse(localStorage.getItem('btc5mlive')||'{}');KEEP.forEach(i=>{if(o[i]!=null)$(i).value=o[i]})}catch{}
 KEEP.forEach(i=>$(i).addEventListener('input',()=>{try{localStorage.setItem('btc5mlive',JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,$(k).value]))))}catch{}draw()}));
 $('wipe').addEventListener('click',()=>{recs=[];keep();panel()});
+$('key').addEventListener('input',()=>{key=$('key').value.trim();mk=null;pw=Date.now()+(key?800:0);try{key?localStorage.setItem('btc5mkey',key):localStorage.removeItem('btc5mkey')}catch{}if(key)say('Comprobando la clave…')});
+quotes();setInterval(quotes,2000);
 connect();past();panel();rounds();setInterval(rounds,3000);setInterval(begin,2000);draw();setInterval(draw,250);setInterval(poll,1000);
 }</script></body></html>
