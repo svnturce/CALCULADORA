@@ -49,7 +49,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <label class="f">Compra Down<input id="down" inputmode="decimal" autocomplete="off" placeholder="0,51"></label></div>
 <label class="f">Cuánto quieres apostar (USDT, opcional)<input id="mon" inputmode="decimal" autocomplete="off" placeholder="Automático, mínimo 1"></label>
 <button id="same" type="button">Los precios siguen iguales</button>
-<p class="n">Copia el precio a superar una vez por ronda. Después basta el precio de compra del lado que va por delante: el rojo más bajo de su libro.</p>
+<p class="n">El precio a superar se pone solo: comprueba que coincide con el de Binance y corrígelo si no. Tú solo escribes el precio de compra del lado que va por delante: el rojo más bajo de su libro.</p>
 <h2>Análisis de las últimas 200 rondas</h2><p class="n" id="st">Analizando…</p>
 <h2>Ganancia según el momento</h2><p class="n" id="tt">Pon el precio a superar para calcularla.</p>
 <table id="tb" hidden><thead><tr><th>Quedan</th><th>Prob.</th><th>Paga máx.</th><th>Ganas con 1 USDT</th></tr></thead><tbody></tbody></table>
@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <label class="f">Ajuste del reloj (s)<input id="adj" value="0"></label></div>
 <p class="n" id="vt"></p>
 <p class="n">El 2 % de comisión es un supuesto. Ajuste del precio: si Binance muestra 3 $ menos que esta página, escribe -3.</p><button id="wipe" type="button">Borrar prueba en papel</button></details>
-<p class="n">Usa el precio público BTC/USDT Spot, que puede diferir del de Alza/baja. Es una estimación, no una señal, y no está probada con los precios de Alza/baja. Puedes perder todo lo que pongas.</p>
+<p class="n">Usa el precio medio de BTC/USDT en Binance, la base del dato de Chainlink que decide el resultado. Es una estimación, no una señal, y no está probada con los precios de Alza/baja. Puedes perder todo lo que pongas.</p>
 </main>
 <script>{
 const $=i=>document.getElementById(i),KEEP=['fee','gap','off','adj','bal'];
@@ -90,6 +90,10 @@ async function past(){ // ultimos 5 min: movimiento y precio al inicio de la ron
  try{const k=await (await fetch(API+'klines?symbol=BTCUSDT&interval=1s&limit=300',{signal:AbortSignal.timeout(8000)})).json();
  const t0=hist.length?hist[0][0]:Infinity;hist=k.filter((x,i)=>i%5===0&&x[6]<t0-4000).map(x=>[x[6],+x[4]]).concat(hist);
  const o=k.find(x=>x[0]===cur*3e5);if(o&&start===null)start=+o[1]+(num('off')||0)}catch{}}
+async function begin(){ // precio al inicio de la ronda, si no se capto en directo
+ if(start!==null)return;const w=cur;
+ try{const k=await (await fetch(API+'klines?symbol=BTCUSDT&interval=1s&limit=1&startTime='+w*3e5,{signal:AbortSignal.timeout(4000)})).json();
+ if(w===cur&&start===null&&k[0]&&k[0][0]===w*3e5)start=+k[0][1]+(num('off')||0)}catch{}}
 function sigma(){ // dolares por raiz de segundo, ultimos 5 min
  let v=0,t=0;for(let i=1;i<hist.length;i++){const dt=(hist[i][0]-hist[i-1][0])/1000;if(dt<15){v+=(hist[i][1]-hist[i-1][1])**2;t+=dt}}
  const f=x=>mid*x/5617.6;
@@ -134,7 +138,8 @@ function draw(){
  const btc=mid+(num('off')||0);
  if(rnd()!==cur){cur=rnd();start=fresh&&now()%3e5<2000?btc:null}
  if(n-Math.max(wsLast,opened)>1e4){try{ws.close()}catch{}connect()}
- $('use').hidden=start===null||round.target===cur;if(start!==null)$('use').textContent='Usar precio aproximado: '+usd(start);
+ if(start!==null&&round.target!==cur&&document.activeElement!==$('target')){$('target').value=c(start);round.target=cur}
+ $('use').hidden=start===null||Math.abs(num('target')-start)<.02;if(start!==null)$('use').textContent='Usar precio automático: '+usd(start);
  if(!fresh){
   $('px').textContent='BTC –';return show('old',last?'SIN PRECIO':'CONECTANDO','Esperando el precio de Binance. Si no llega, puede estar bloqueado en tu red o país.')}
  $('px').textContent='BTC '+usd(btc);
@@ -142,7 +147,7 @@ function draw(){
  const h1=hist.find(h=>n-h[0]<=62000),mv=h1?mid-h1[1]:0;$('mv').textContent='Último minuto: '+(Math.abs(mv)<1?'casi quieto':(mv>0?'sube ':'baja ')+Math.round(Math.abs(mv))+' $');
  const sg=sigma();$('vt').textContent=sg.t;
  const tg=num('target'),fee=num('fee'),gap=num('gap');
- if(round.target!==cur||!(tg>0))return show('','PON EL OBJETIVO','Copia el precio a superar de esta ronda.');
+ if(round.target!==cur||!(tg>0))return show('','PON EL OBJETIVO','Buscando el precio a superar. Si no aparece, cópialo de Binance.');
  const d=btc-tg;
  if(Math.abs(d)>btc*.03)return show('','REVISA','El precio a superar está muy lejos del actual.');
  $('df').textContent=(d<0?'-':'+')+usd(Math.abs(d))+' $';
@@ -182,5 +187,5 @@ document.querySelectorAll('.f input').forEach(e=>e.addEventListener('focus',()=>
 try{const o=JSON.parse(localStorage.getItem('btc5mlive')||'{}');KEEP.forEach(i=>{if(o[i]!=null)$(i).value=o[i]})}catch{}
 KEEP.forEach(i=>$(i).addEventListener('input',()=>{try{localStorage.setItem('btc5mlive',JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,$(k).value]))))}catch{}draw()}));
 $('wipe').addEventListener('click',()=>{recs=[];keep();panel()});
-connect();past();panel();rounds();setInterval(rounds,3000);draw();setInterval(draw,250);setInterval(poll,1000);
+connect();past();panel();rounds();setInterval(rounds,3000);setInterval(begin,2000);draw();setInterval(draw,250);setInterval(poll,1000);
 }</script></body></html>
